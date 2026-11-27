@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Team Expenses</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f3a5f">
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#16202c; --muted:#5b6675; --line:#dfe4ea;
+    --brand:#1f3a5f; --brand-ink:#ffffff; --accent:#2f6fb2; --ok:#1d7a46; --warn:#9a5b00; --bad:#b42318;
+    --chip:#eef2f7; --chip-on:#1f3a5f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f141a; --card:#18202a; --ink:#e8edf3; --muted:#9aa6b4; --line:#2a3542;
+      --brand:#2c4f7c; --accent:#6aa5e6; --ok:#5fcf8e; --warn:#f2b552; --bad:#ff8a80; --chip:#222c38; --chip-on:#3b6aa3; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--brand);color:var(--brand-ink);padding:14px 16px 0;position:sticky;top:0;z-index:5}
+  header h1{margin:0 0 10px;font-size:18px;font-weight:650;letter-spacing:.2px}
+  nav{display:flex;gap:4px}
+  nav button{flex:1;background:transparent;border:0;color:#c9d6e6;padding:10px 0 12px;font:inherit;font-weight:600;border-bottom:3px solid transparent;cursor:pointer}
+  nav button.on{color:#fff;border-bottom-color:#fff}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  label{display:block;font-weight:600;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  label:first-child{margin-top:0}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:8px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+  .chip.on{background:var(--chip-on);border-color:var(--chip-on);color:#fff}
+  .photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;border:2px dashed var(--line);border-radius:12px;min-height:150px;cursor:pointer;color:var(--muted);text-align:center;padding:12px;position:relative;overflow:hidden}
+  .photo img{max-width:100%;max-height:260px;border-radius:8px}
+  .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-weight:700;font-size:16px;margin-top:16px;cursor:pointer}
+  .btn:disabled{opacity:.6}
+  .msg{padding:12px 14px;border-radius:10px;margin-top:12px;font-size:14px}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ink)}
+  .msg.err{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--ink)}
+  .msg.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink)}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi .k{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:12px;color:var(--muted)}
+  h2{font-size:15px;margin:0 0 12px}
+  .bar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+  .bar .t{height:12px;background:var(--chip);border-radius:6px;overflow:hidden}
+  .bar .f{height:100%;background:var(--accent);border-radius:6px}
+  .bar .n{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .days{display:flex;align-items:flex-end;gap:3px;height:90px;border-bottom:1px solid var(--line);padding-top:6px}
+  .days div{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+  .daylbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+  .list .it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  .list .it:first-child{border-top:0}
+  .list .a{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .list .m{color:var(--muted);font-size:12px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip)}
+  .pill.Pending{color:var(--warn)} .pill.Approved{color:var(--accent)} .pill.Rejected{color:var(--bad)} .pill.Reimbursed{color:var(--ok)}
+  .flag{color:var(--bad);font-size:12px}
+  a{color:var(--accent)}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .hide{display:none}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes r{to{transform:rotate(360deg)}}
+  .empty{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Team Expenses</h1>
+  <nav>
+    <button id="tabAdd" class="on" type="button">Add bill</button>
+    <button id="tabDash" type="button">Dashboard</button>
+  </nav>
+</header>
+
+<main>
+  <section id="viewAdd">
+    <form id="f" class="card" autocomplete="off">
+      <label for="emp">Your name</label>
+      <input id="emp" list="empList" placeholder="e.g. Basith" required>
+      <datalist id="empList"></datalist>
+
+      <label>Bill photo</label>
+      <div class="photo" id="photoBox">
+        <span id="photoHint">Tap to take a photo of the bill<br><small>or choose from gallery</small></span>
+        <img id="preview" class="hide" alt="Bill preview">
+        <input id="photo" type="file" accept="image/*" capture="environment">
+      </div>
+
+      <label>Category</label>
+      <div class="chips" id="cats"></div>
+
+      <div class="row">
+        <div>
+          <label for="amt">Amount (₹)</label>
+          <input id="amt" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+        <div>
+          <label for="dt">Bill date</label>
+          <input id="dt" type="date" required>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="pay">Paid by</label>
+          <select id="pay"></select>
+        </div>
+        <div>
+          <label for="ven">Shop / description</label>
+          <input id="ven" maxlength="120" placeholder="e.g. HP Petrol, Kozhikode">
+        </div>
+      </div>
+
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" rows="2" maxlength="300" placeholder="Purpose, client visit, etc."></textarea>
+
+      <div id="pinWrap" class="hide">
+        <label for="pin">Team PIN</label>
+        <input id="pin" type="password" inputmode="numeric">
+      </div>
+
+      <button class="btn" id="submit" type="submit">Submit bill</button>
+      <div id="result"></div>
+    </form>
+  </section>
+
+  <section id="viewDash" class="hide">
+    <div class="filters">
+      <div><label for="mSel">Month</label><select id="mSel"></select></div>
+      <div><label for="eSel">Employee</label><select id="eSel"><option value="">All employees</option></select></div>
+    </div>
+    <div id="dashBody"><p class="empty">Loading…</p></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var app = { categories:[], cat:'', image:null, mime:'image/jpeg' };
+  var $ = function(id){ return document.getElementById(id); };
+  var store = {
+    get:function(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } },
+    set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+  var inr = function(n){ return '₹' + Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2}); };
+  var el = function(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+  var API = 'https://script.google.com/macros/s/AKfycby-dCVfmbt9UB1xuFCfcxmZUXdDut5yLjNubCqFt81Hj3TlEotl1fUFNRh5jMralh-4/exec';
+  var run = function(fn, args, ok, fail){
+    fail = fail || function(e){ alertMsg(e && e.message ? e.message : String(e)); };
+    var pin = ($('pin') && $('pin').value) || store.get('exp_pin');
+    var body;
+    if(fn==='getAppData') body = {action:'init', pin:pin};
+    else if(fn==='getDashboard') body = {action:'dash', month:args[0]||'', employee:args[1]||'', pin:pin};
+    else body = args[0];
+    fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(j && j.ok) ok(j.data); else fail(new Error((j && j.error) || 'Something went wrong.')); })
+      .catch(function(){ fail(new Error('Could not reach the server. Check your connection and try again.')); });
+  };
+
+  function show(which){
+    $('tabAdd').classList.toggle('on', which==='add');
+    $('tabDash').classList.toggle('on', which==='dash');
+    $('viewAdd').classList.toggle('hide', which!=='add');
+    $('viewDash').classList.toggle('hide', which!=='dash');
+    if(which==='dash') loadDash();
+  }
+  $('tabAdd').onclick = function(){ show('add'); };
+  $('tabDash').onclick = function(){ show('dash'); };
+
+  run('getAppData', [], function(d){
+    var dl = $('empList'); dl.innerHTML='';
+    d.employees.forEach(function(n){ var o=document.createElement('option'); o.value=n; dl.appendChild(o); });
+    $('emp').value = store.get('exp_name');
+    app.categories = d.categories;
+    var box = $('cats'); box.innerHTML='';
+    d.categories.forEach(function(c){
+      var b = el('button','chip',c); b.type='button';
+      b.onclick = function(){ app.cat=c; Array.prototype.forEach.call(box.children,function(x){ x.classList.toggle('on', x===b); }); };
+      box.appendChild(b);
+    });
+    var pay=$('pay'); pay.innerHTML='';
+    d.paymentModes.forEach(function(m){ var o=document.createElement('option'); o.value=m; o.textContent=m; pay.appendChild(o); });
+    pay.value = store.get('exp_pay') || d.paymentModes[0];
+    $('dt').value = d.today; $('dt').max = d.today;
+    if(d.pinRequired){ $('pinWrap').classList.remove('hide'); $('pin').value = store.get('exp_pin'); }
+    app.requirePhoto = d.requirePhoto;
+  });
+
+  $('photo').onchange = function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var max = 1600, w = img.width, h = img.height;
+        if(w > max || h > max){ var s = Math.min(max/w, max/h); w = Math.round(w*s); h = Math.round(h*s); }
+        var c = document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        var url = c.toDataURL('image/jpeg', 0.82);
+        app.image = url.split(',')[1]; app.mime='image/jpeg';
+        $('preview').src = url; $('preview').classList.remove('hide'); $('photoHint').classList.add('hide');
+      };
+      img.onerror = function(){ alertMsg('Could not read this photo. Try another one.'); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function alertMsg(text, kind){
+    var r=$('result'); r.innerHTML='';
+    r.appendChild(el('div','msg '+(kind||'err'),text));
+  }
+
+  $('f').onsubmit = function(ev){
+    ev.preventDefault();
+    var name = $('emp').value.trim();
+    var amt = parseFloat($('amt').value);
+    if(!name) return alertMsg('Enter your name.');
+    if(!app.cat) return alertMsg('Choose a category.');
+    if(!(amt>0)) return alertMsg('Enter the amount.');
+    if(app.requirePhoto && !app.image) return alertMsg('Take a photo of the bill.');
+    var btn=$('submit'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Saving…';
+    $('result').innerHTML='';
+    var payload = {
+      employee:name, billDate:$('dt').value, category:app.cat, amount:amt,
+      vendor:$('ven').value, paymentMode:$('pay').value, notes:$('notes').value,
+      pin:$('pin').value, imageBase64:app.image, mimeType:app.mime
+    };
+    run('submitExpense',[payload],function(res){
+      btn.disabled=false; btn.textContent='Submit bill';
+      store.set('exp_name', res.employee); store.set('exp_pay', payload.paymentMode);
+      if(payload.pin) store.set('exp_pin', payload.pin);
+      var r=$('result'); r.innerHTML='';
+      var m = el('div','msg ok');
+      m.appendChild(el('strong',null,'Saved · '+res.voucher));
+      m.appendChild(el('div',null,res.employee+' · '+res.category+' · '+inr(res.amount)));
+      r.appendChild(m);
+      if(res.flags && res.flags.length){
+        r.appendChild(el('div','msg warn','Sent to accountant for checking: '+res.flags.join('; ')));
+      }
+      $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value='';
+      app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
+      app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
+      window.scrollTo(0, document.body.scrollHeight);
+    },function(e){
+      btn.disabled=false; btn.textContent='Submit bill';
+      alertMsg(e && e.message ? e.message : 'Could not save. Check your connection and try again.');
+    });
+  };
+
+  $('mSel').onchange = loadDash; $('eSel').onchange = loadDash;
+  function loadDash(){
+    $('dashBody').innerHTML='<p class="empty">Loading…</p>';
+    run('getDashboard',[ $('mSel').value || '', $('eSel').value || '' ], renderDash, function(e){
+      $('dashBody').innerHTML=''; $('dashBody').appendChild(el('div','msg err', e && e.message ? e.message : 'Could not load.'));
+    });
+  }
+  function fillSelect(sel, items, current, first){
+    sel.innerHTML='';
+    if(first){ var o0=document.createElement('option'); o0.value=''; o0.textContent=first; sel.appendChild(o0); }
+    items.forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
+    sel.value=current||'';
+  }
+  function monthName(m){ var p=m.split('-'); var d=new Date(+p[0], +p[1]-1, 1); return d.toLocaleString('en-IN',{month:'long',year:'numeric'}); }
+
+  function bars(title, list){
+    var c = el('div','card'); c.appendChild(el('h2',null,title));
+    if(!list.length){ c.appendChild(el('p','empty','No bills yet.')); return c; }
+    var max = list[0].amount || 1;
+    list.forEach(function(x){
+      var b=el('div','bar');
+      var l=el('span','l',x.name); l.title=x.name;
+      var t=el('div','t'); var f=el('div','f'); f.style.width=Math.max(2,Math.round(x.amount/max*100))+'%'; t.appendChild(f);
+      b.appendChild(l); b.appendChild(t); b.appendChild(el('span','n',inr(x.amount)));
+      c.appendChild(b);
+    });
+    return c;
+  }
+
+  function renderDash(d){
+    var mSel=$('mSel'), eSel=$('eSel');
+    var months = d.months.slice(); if(months.indexOf(d.month)<0) months.unshift(d.month);
+    mSel.innerHTML='';
+    months.forEach(function(m){ var o=document.createElement('option'); o.value=m; o.textContent=monthName(m); mSel.appendChild(o); });
+    mSel.value=d.month;
+    var curE = eSel.value; fillSelect(eSel, d.employees, curE, 'All employees');
+
+    var body=$('dashBody'); body.innerHTML='';
+    var k=el('div','kpis');
+    var kpi=function(label,val,sub){ var x=el('div','kpi'); x.appendChild(el('div','k',label)); x.appendChild(el('div','v',val)); if(sub) x.appendChild(el('div','s',sub)); k.appendChild(x); };
+    kpi('Total spent', inr(d.total), d.count+' bills');
+    kpi('Top category', d.byCategory.length? d.byCategory[0].name : '—', d.byCategory.length? inr(d.byCategory[0].amount) : '');
+    kpi('Pending approval', inr(d.pending), d.flagged? d.flagged+' flagged for checking' : 'nothing flagged');
+    kpi('Reimbursed', inr(d.reimbursed), 'Approved, unpaid: '+inr(d.approved));
+    body.appendChild(k);
+
+    body.appendChild(bars('Where the money went', d.byCategory));
+    if(!eSel.value) body.appendChild(bars('Expense by employee', d.byEmployee));
+
+    var dc=el('div','card'); dc.appendChild(el('h2',null,'Daily spend'));
+    if(d.byDay.length){
+      var dmax = Math.max.apply(null, d.byDay.map(function(x){return x.amount;})) || 1;
+      var days=el('div','days');
+      d.byDay.forEach(function(x){ var bar=el('div'); bar.style.height=Math.max(3,Math.round(x.amount/dmax*100))+'%'; bar.title=x.name+': '+inr(x.amount); days.appendChild(bar); });
+      dc.appendChild(days);
+      var lbl=el('div','daylbl'); lbl.appendChild(el('span',null,d.byDay[0].name.slice(8)+'')); lbl.appendChild(el('span',null,d.byDay[d.byDay.length-1].name.slice(8)+'')); dc.appendChild(lbl);
+    } else dc.appendChild(el('p','empty','No bills yet.'));
+    body.appendChild(dc);
+
+    var rc=el('div','card list'); rc.appendChild(el('h2',null,'Bills this month'));
+    if(!d.recent.length) rc.appendChild(el('p','empty','No bills yet.'));
+    d.recent.forEach(function(x){
+      var it=el('div','it');
+      var left=el('div'); left.appendChild(el('div',null,x.employee+' · '+x.category));
+      var meta=el('div','m',x.date+' · '+x.voucher+(x.vendor?' · '+x.vendor:'')); left.appendChild(meta);
+      if(x.flags) left.appendChild(el('div','flag',x.flags));
+      var right=el('div','a'); right.appendChild(el('div',null,inr(x.amount)));
+      var st=el('span','pill '+x.status.replace(/[^A-Za-z]/g,''),x.status); right.appendChild(st);
+      if(x.url && /^https:\/\//.test(x.url)){ var a=el('a',null,'View bill'); a.href=x.url; a.target='_blank'; a.rel='noopener'; right.appendChild(el('div')).appendChild(a); }
+      it.appendChild(left); it.appendChild(right); rc.appendChild(it);
+    });
+    body.appendChild(rc);
+  }
+})();
+</script>
+</body>
+</html>
