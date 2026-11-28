@@ -286,6 +286,29 @@
     return c;
   }
 
+  function balanceCard(d, emp){
+    var c=el('div','card list'); c.appendChild(el('h2',null,emp?('Balance · '+emp):'Balance to pay (all months)'));
+    var list=(d.balances||[]).filter(function(x){ return !emp || x.name.toLowerCase()===emp.toLowerCase(); });
+    if(!list.length){ c.appendChild(el('p','empty','No bills yet.')); return c; }
+    list.forEach(function(x){
+      var it=el('div','it'); var left=el('div'); left.appendChild(el('div',null,x.name));
+      left.appendChild(el('div','m','Total expenses '+inr(x.claimed)+' · Paid '+inr(x.paid)));
+      var right=el('div','a'); var bal=x.balance;
+      right.appendChild(el('div',null, bal===0?'Settled':inr(Math.abs(bal))));
+      right.appendChild(el('span','pill '+(bal>0?'Pending':'Reimbursed'), bal>0?'To pay':(bal<0?'Advance':'All paid')));
+      it.appendChild(left); it.appendChild(right); c.appendChild(it);
+    });
+    if(emp && d.payments && d.payments.length){
+      var h=el('h2',null,'Payments received'); h.style.marginTop='16px'; c.appendChild(h);
+      d.payments.forEach(function(p){
+        var it=el('div','it'); var left=el('div'); left.appendChild(el('div',null,p.date+(p.mode?' · '+p.mode:'')));
+        if(p.note) left.appendChild(el('div','m',p.note));
+        it.appendChild(left); it.appendChild(el('div','a',inr(p.amount))); c.appendChild(it);
+      });
+    }
+    return c;
+  }
+
   function renderDash(d){
     var mSel=$('mSel'), eSel=$('eSel');
     var months = d.months.slice(); if(months.indexOf(d.month)<0) months.unshift(d.month);
@@ -295,12 +318,11 @@
     var curE = eSel.value; fillSelect(eSel, d.employees, curE, 'All employees');
 
     var body=$('dashBody'); body.innerHTML='';
+    body.appendChild(balanceCard(d, eSel.value));
     var k=el('div','kpis');
     var kpi=function(label,val,sub){ var x=el('div','kpi'); x.appendChild(el('div','k',label)); x.appendChild(el('div','v',val)); if(sub) x.appendChild(el('div','s',sub)); k.appendChild(x); };
-    kpi('Total spent', inr(d.total), d.count+' bills');
+    kpi('Spent this month', inr(d.total), d.count+' bills'+(d.flagged? ' · '+d.flagged+' flagged':''));
     kpi('Top category', d.byCategory.length? d.byCategory[0].name : '—', d.byCategory.length? inr(d.byCategory[0].amount) : '');
-    kpi('Pending approval', inr(d.pending), d.flagged? d.flagged+' flagged for checking' : 'nothing flagged');
-    kpi('Reimbursed', inr(d.reimbursed), 'Approved, unpaid: '+inr(d.approved));
     body.appendChild(k);
 
     body.appendChild(bars('Where the money went', d.byCategory));
@@ -324,7 +346,7 @@
       var meta=el('div','m',x.date+' · '+x.voucher+(x.vendor?' · '+x.vendor:'')); left.appendChild(meta);
       if(x.flags) left.appendChild(el('div','flag',x.flags));
       var right=el('div','a'); right.appendChild(el('div',null,inr(x.amount)));
-      var st=el('span','pill '+x.status.replace(/[^A-Za-z]/g,''),x.status); right.appendChild(st);
+      if(x.status==='Rejected'){ right.appendChild(el('span','pill Rejected','Rejected')); }
       if(x.url && /^https:\/\//.test(x.url)){ var a=el('a',null,'View bill'); a.href=x.url; a.target='_blank'; a.rel='noopener'; right.appendChild(el('div')).appendChild(a); }
       it.appendChild(left); it.appendChild(right); rc.appendChild(it);
     });
