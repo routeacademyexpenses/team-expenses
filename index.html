@@ -84,8 +84,7 @@
   <section id="viewAdd">
     <form id="f" class="card" autocomplete="off">
       <label for="emp">Your name</label>
-      <input id="emp" list="empList" placeholder="e.g. Basith" required>
-      <datalist id="empList"></datalist>
+      <select id="emp" required><option value="">Select your name</option></select>
 
       <label>Bill photo</label>
       <div class="photo" id="photoBox">
@@ -119,6 +118,10 @@
         </div>
       </div>
 
+      <label>Who was with you? (optional)</label>
+      <div class="chips" id="withBox"></div>
+      <div class="empty" style="margin-top:6px;font-size:12px">Tap everyone who shared this bill (food, travel, etc.).</div>
+
       <label for="notes">Notes (optional)</label>
       <textarea id="notes" rows="2" maxlength="300" placeholder="Purpose, client visit, etc."></textarea>
 
@@ -143,7 +146,7 @@
 
 <script>
 (function(){
-  var app = { categories:[], cat:'', image:null, mime:'image/jpeg' };
+  var app = { categories:[], cat:'', image:null, mime:'image/jpeg', withPeople:[], team:[] };
   var $ = function(id){ return document.getElementById(id); };
   var store = {
     get:function(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } },
@@ -176,9 +179,9 @@
   $('tabDash').onclick = function(){ show('dash'); };
 
   run('getAppData', [], function(d){
-    var dl = $('empList'); dl.innerHTML='';
-    d.employees.forEach(function(n){ var o=document.createElement('option'); o.value=n; dl.appendChild(o); });
-    $('emp').value = store.get('exp_name');
+    var sel = $('emp'); sel.innerHTML=''; var o0=document.createElement('option'); o0.value=''; o0.textContent='Select your name'; sel.appendChild(o0); app.team = d.employees.slice();
+    d.employees.forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); });
+    $('emp').value = store.get('exp_name'); renderWith();
     app.categories = d.categories;
     var box = $('cats'); box.innerHTML='';
     d.categories.forEach(function(c){
@@ -215,6 +218,18 @@
     reader.readAsDataURL(file);
   };
 
+  function renderWith(){
+    var box=$('withBox'); box.innerHTML=''; var me=$('emp').value;
+    app.withPeople = app.withPeople.filter(function(n){ return n!==me; });
+    (app.team||[]).forEach(function(n){
+      if(n===me) return;
+      var b=el('button','chip'+(app.withPeople.indexOf(n)>=0?' on':''),n); b.type='button';
+      b.onclick=function(){ var i=app.withPeople.indexOf(n); if(i>=0) app.withPeople.splice(i,1); else app.withPeople.push(n); b.classList.toggle('on'); };
+      box.appendChild(b);
+    });
+  }
+  $('emp').onchange = renderWith;
+
   function alertMsg(text, kind){
     var r=$('result'); r.innerHTML='';
     r.appendChild(el('div','msg '+(kind||'err'),text));
@@ -224,7 +239,7 @@
     ev.preventDefault();
     var name = $('emp').value.trim();
     var amt = parseFloat($('amt').value);
-    if(!name) return alertMsg('Enter your name.');
+    if(!name) return alertMsg('Select your name.');
     if(!app.cat) return alertMsg('Choose a category.');
     if(!(amt>0)) return alertMsg('Enter the amount.');
     if(app.requirePhoto && !app.image) return alertMsg('Take a photo of the bill.');
@@ -233,7 +248,7 @@
     var payload = {
       employee:name, billDate:$('dt').value, category:app.cat, amount:amt,
       vendor:$('ven').value, paymentMode:$('pay').value, notes:$('notes').value,
-      pin:$('pin').value, imageBase64:app.image, mimeType:app.mime
+      pin:$('pin').value, imageBase64:app.image, mimeType:app.mime, withPeople:app.withPeople.slice()
     };
     run('submitExpense',[payload],function(res){
       btn.disabled=false; btn.textContent='Submit bill';
@@ -250,6 +265,7 @@
       $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value='';
       app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
       app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
+      app.withPeople=[]; renderWith();
       window.scrollTo(0, document.body.scrollHeight);
     },function(e){
       btn.disabled=false; btn.textContent='Submit bill';
@@ -344,6 +360,7 @@
       var it=el('div','it');
       var left=el('div'); left.appendChild(el('div',null,x.employee+' · '+x.category));
       var meta=el('div','m',x.date+' · '+x.voucher+(x.vendor?' · '+x.vendor:'')); left.appendChild(meta);
+      if(x.with) left.appendChild(el('div','m','With: '+x.with));
       if(x.flags) left.appendChild(el('div','flag',x.flags));
       var right=el('div','a'); right.appendChild(el('div',null,inr(x.amount)));
       if(x.status==='Rejected'){ right.appendChild(el('span','pill Rejected','Rejected')); }
