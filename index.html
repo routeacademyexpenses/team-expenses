@@ -84,7 +84,8 @@
   <section id="viewAdd">
     <form id="f" class="card" autocomplete="off">
       <label for="emp">Your name</label>
-      <select id="emp" required><option value="">Select your name</option></select>
+      <div class="chips" id="empBox"></div>
+      <input type="hidden" id="emp">
 
       <label>Bill photo</label>
       <div class="photo" id="photoBox">
@@ -179,9 +180,9 @@
   $('tabDash').onclick = function(){ show('dash'); };
 
   run('getAppData', [], function(d){
-    var sel = $('emp'); sel.innerHTML=''; var o0=document.createElement('option'); o0.value=''; o0.textContent='Select your name'; sel.appendChild(o0); app.team = d.employees.slice();
-    d.employees.forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); });
-    $('emp').value = store.get('exp_name'); renderWith();
+    var sel = $('empBox'); sel.innerHTML=''; app.team = d.employees.slice();
+    d.employees.forEach(function(n){ var b=el('button','chip',n); b.type='button'; b.onclick=function(){ $('emp').value=n; markEmp(); renderWith(); }; sel.appendChild(b); });
+    $('emp').value = d.employees.indexOf(store.get('exp_name'))>=0 ? store.get('exp_name') : ''; markEmp(); renderWith();
     app.categories = d.categories;
     var box = $('cats'); box.innerHTML='';
     d.categories.forEach(function(c){
@@ -218,6 +219,7 @@
     reader.readAsDataURL(file);
   };
 
+  function markEmp(){ Array.prototype.forEach.call($('empBox').children,function(x){ x.classList.toggle('on', x.textContent===$('emp').value); }); }
   function renderWith(){
     var box=$('withBox'); box.innerHTML=''; var me=$('emp').value;
     app.withPeople = app.withPeople.filter(function(n){ return n!==me; });
