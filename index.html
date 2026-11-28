@@ -151,7 +151,7 @@
   };
   var inr = function(n){ return '₹' + Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2}); };
   var el = function(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
-  var API = 'https://script.google.com/macros/s/AKfycby-dCVfmbt9UB1xuFCfcxmZUXdDut5yLjNubCqFt81Hj3TlEotl1fUFNRh5jMralh-4/exec';
+  var API = 'https://script.google.com/macros/s/AKfycbzXunzeOv0f5FjBrBQaLsT8jf6BbPJRc2B-GIpuHTw4Yoc9hcU6-duyjVh79FZSlJNm/exec';
   var run = function(fn, args, ok, fail){
     fail = fail || function(e){ alertMsg(e && e.message ? e.message : String(e)); };
     var pin = ($('pin') && $('pin').value) || store.get('exp_pin');
