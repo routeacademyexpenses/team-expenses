@@ -35,7 +35,7 @@
   .chip.on{background:var(--chip-on);border-color:var(--chip-on);color:#fff}
   .photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;border:2px dashed var(--line);border-radius:12px;min-height:150px;cursor:pointer;color:var(--muted);text-align:center;padding:12px;position:relative;overflow:hidden}
   .photo img{max-width:100%;max-height:260px;border-radius:8px}
-  .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .btn2{flex:1;display:flex;align-items:center;justify-content:center;padding:13px 10px;border:1px solid #cfd6e4;border-radius:10px;background:#fff;font-weight:600;cursor:pointer;text-align:center}
   .btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-weight:700;font-size:16px;margin-top:16px;cursor:pointer}
   .btn:disabled{opacity:.6}
   .msg{padding:12px 14px;border-radius:10px;margin-top:12px;font-size:14px}
@@ -89,9 +89,12 @@
 
       <label>Bill photo</label>
       <div class="photo" id="photoBox">
-        <span id="photoHint">Tap to take a photo of the bill<br><small>or choose from gallery</small></span>
+        <span id="photoHint">Add the bill photo<br><small>take a new photo or pick one from your gallery</small></span>
         <img id="preview" class="hide" alt="Bill preview">
-        <input id="photo" type="file" accept="image/*" capture="environment">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <label class="btn2">Take photo<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn2">From gallery<input id="photo2" type="file" accept="image/*" hidden></label>
       </div>
 
       <label>Category</label>
@@ -198,7 +201,7 @@
     app.requirePhoto = d.requirePhoto;
   });
 
-  $('photo').onchange = function(e){
+  $('photo').onchange = $('photo2').onchange = function(e){
     var file = e.target.files && e.target.files[0];
     if(!file) return;
     var reader = new FileReader();
@@ -264,7 +267,7 @@
       if(res.flags && res.flags.length){
         r.appendChild(el('div','msg warn','Sent to accountant for checking: '+res.flags.join('; ')));
       }
-      $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value='';
+      $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value=''; $('photo2').value='';
       app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
       app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
       app.withPeople=[]; renderWith();
