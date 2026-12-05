@@ -256,35 +256,44 @@
     if(!app.cat) return alertMsg('Choose a category.');
     if(!(amt>0)) return alertMsg('Enter the amount.');
     if(app.requirePhoto && !app.image) return alertMsg('Take a photo of the bill.');
-    var btn=$('submit'); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Saving…';
-    $('result').innerHTML='';
     var payload = {
       employee:name, billDate:$('dt').value, category:app.cat, amount:amt,
       vendor:$('ven').value, paymentMode:$('pay').value, notes:$('notes').value,
-      pin:$('pin').value, clientId:(app.cid = app.cid || (Date.now().toString(36)+Math.random().toString(36).slice(2,8))), imageBase64:app.image, mimeType:app.mime, withPeople:app.withPeople.slice()
+      pin:$('pin').value, clientId:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)), imageBase64:app.image, mimeType:app.mime, withPeople:app.withPeople.slice()
     };
-    run('submitExpense',[payload],function(res){
-      btn.disabled=false; btn.textContent='Submit bill';
-      store.set('exp_name', res.employee); store.set('exp_pay', payload.paymentMode);
-      if(payload.pin) store.set('exp_pin', payload.pin);
-      var r=$('result'); r.innerHTML='';
-      var m = el('div','msg ok');
-      m.appendChild(el('strong',null,'Saved · '+res.voucher));
-      m.appendChild(el('div',null,res.employee+' · '+res.category+' · '+inr(res.amount)));
-      r.appendChild(m);
-      if(res.flags && res.flags.length){
-        r.appendChild(el('div','msg warn','Sent to accountant for checking: '+res.flags.join('; ')));
-      }
-      $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value=''; $('photo2').value='';
-      app.cid=null; app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
-      app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
-      app.withPeople=[]; renderWith();
-      window.scrollTo(0, document.body.scrollHeight);
-    },function(e){
-      btn.disabled=false; btn.textContent='Submit bill';
-      alertMsg(e && e.message ? e.message : 'Could not save. Check your connection and try again.');
-    });
+    store.set('exp_name', name); store.set('exp_pay', payload.paymentMode);
+    if(payload.pin) store.set('exp_pin', payload.pin);
+    var r=$('result'); r.innerHTML='';
+    var m = el('div','msg ok'); var title = el('strong',null,'Submitting… '+name+' · '+app.cat+' · '+inr(amt)); m.appendChild(title); r.appendChild(m);
+    var detail = el('div'); m.appendChild(detail);
+    $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value=''; $('photo2').value='';
+    app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
+    app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
+    app.withPeople=[]; renderWith();
+    queueAdd(payload);
+    send(payload, 0, title, detail, m);
   };
+
+  function queueGet(){ try{ return JSON.parse(store.get('exp_q') || '[]'); }catch(e){ return []; } }
+  function queueAdd(p){ var q=queueGet(); q.push(p); store.set('exp_q', JSON.stringify(q)); }
+  function queueDel(id){ store.set('exp_q', JSON.stringify(queueGet().filter(function(x){ return x.clientId!==id; }))); }
+  function send(p, tries, title, detail, m){
+    run('submitExpense',[p],function(res){
+      queueDel(p.clientId);
+      if(title){
+        title.textContent='Saved · '+res.voucher;
+        detail.textContent = res.employee+' · '+res.category+' · '+inr(res.amount);
+        if(res.flags && res.flags.length){ detail.appendChild(el('div','msg warn','Sent to accountant for checking: '+res.flags.join('; '))); }
+      }
+    },function(e){
+      var net = /reach the server/.test(e && e.message || '');
+      if(net && tries<2){ setTimeout(function(){ send(p, tries+1, title, detail, m); }, 3000); return; }
+      if(net){ if(title){ m.className='msg warn'; title.textContent='No connection — saved on this phone. It will send automatically next time you open the app.'; } return; }
+      queueDel(p.clientId);
+      if(title){ m.className='msg err'; title.textContent='Not saved: '+(e && e.message ? e.message : 'error')+' — please submit again.'; }
+    });
+  }
+  setTimeout(function(){ queueGet().forEach(function(p){ send(p, 0); }); }, 1500);
 
   $('mSel').onchange = loadDash; $('eSel').onchange = loadDash;
   function loadDash(){
