@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Team Expenses</title>
@@ -182,7 +184,8 @@
   $('tabAdd').onclick = function(){ show('add'); };
   $('tabDash').onclick = function(){ show('dash'); };
 
-  run('getAppData', [], function(d){
+  var lastInit = '';
+  function applyInit(d){
     var sel = $('empBox'); sel.innerHTML=''; app.team = d.employees.slice();
     d.employees.forEach(function(n){ var b=el('button','chip',n); b.type='button'; b.onclick=function(){ $('emp').value=n; markEmp(); renderWith(); }; sel.appendChild(b); });
     $('emp').value = d.employees.indexOf(store.get('exp_name'))>=0 ? store.get('exp_name') : ''; markEmp(); renderWith();
@@ -199,6 +202,11 @@
     $('dt').value = d.today; $('dt').max = d.today;
     if(d.pinRequired){ $('pinWrap').classList.remove('hide'); $('pin').value = store.get('exp_pin'); }
     app.requirePhoto = d.requirePhoto;
+  }
+  try{ var ci = store.get('exp_init'); if(ci){ lastInit = ci; applyInit(JSON.parse(ci)); } }catch(e){}
+  run('getAppData', [], function(d){
+    var s = JSON.stringify(d); if(s === lastInit) return;
+    lastInit = s; store.set('exp_init', s); applyInit(d);
   });
 
   $('photo').onchange = $('photo2').onchange = function(e){
@@ -208,11 +216,11 @@
     reader.onload = function(){
       var img = new Image();
       img.onload = function(){
-        var max = 1600, w = img.width, h = img.height;
+        var max = 1280, w = img.width, h = img.height;
         if(w > max || h > max){ var s = Math.min(max/w, max/h); w = Math.round(w*s); h = Math.round(h*s); }
         var c = document.createElement('canvas'); c.width=w; c.height=h;
         c.getContext('2d').drawImage(img,0,0,w,h);
-        var url = c.toDataURL('image/jpeg', 0.82);
+        var url = c.toDataURL('image/jpeg', 0.7);
         app.image = url.split(',')[1]; app.mime='image/jpeg';
         $('preview').src = url; $('preview').classList.remove('hide'); $('photoHint').classList.add('hide');
       };
@@ -253,7 +261,7 @@
     var payload = {
       employee:name, billDate:$('dt').value, category:app.cat, amount:amt,
       vendor:$('ven').value, paymentMode:$('pay').value, notes:$('notes').value,
-      pin:$('pin').value, imageBase64:app.image, mimeType:app.mime, withPeople:app.withPeople.slice()
+      pin:$('pin').value, clientId:(app.cid = app.cid || (Date.now().toString(36)+Math.random().toString(36).slice(2,8))), imageBase64:app.image, mimeType:app.mime, withPeople:app.withPeople.slice()
     };
     run('submitExpense',[payload],function(res){
       btn.disabled=false; btn.textContent='Submit bill';
@@ -268,7 +276,7 @@
         r.appendChild(el('div','msg warn','Sent to accountant for checking: '+res.flags.join('; ')));
       }
       $('amt').value=''; $('ven').value=''; $('notes').value=''; $('photo').value=''; $('photo2').value='';
-      app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
+      app.cid=null; app.image=null; $('preview').classList.add('hide'); $('photoHint').classList.remove('hide');
       app.cat=''; Array.prototype.forEach.call($('cats').children,function(x){ x.classList.remove('on'); });
       app.withPeople=[]; renderWith();
       window.scrollTo(0, document.body.scrollHeight);
@@ -280,8 +288,9 @@
 
   $('mSel').onchange = loadDash; $('eSel').onchange = loadDash;
   function loadDash(){
-    $('dashBody').innerHTML='<p class="empty">Loading…</p>';
-    run('getDashboard',[ $('mSel').value || '', $('eSel').value || '' ], renderDash, function(e){
+    var key='exp_dash_'+($('mSel').value||'')+'|'+($('eSel').value||''), cached=store.get(key), shown='';
+    if(cached){ try{ renderDash(JSON.parse(cached)); shown=cached; }catch(e){} } else $('dashBody').innerHTML='<p class="empty">Loading…</p>';
+    run('getDashboard',[ $('mSel').value || '', $('eSel').value || '' ], function(d){ var s=JSON.stringify(d); store.set(key,s); if(s!==shown) renderDash(d); }, function(e){ if(shown) return;
       $('dashBody').innerHTML=''; $('dashBody').appendChild(el('div','msg err', e && e.message ? e.message : 'Could not load.'));
     });
   }
